@@ -47,6 +47,10 @@ func SetupRouter(cfg *config.Config, db *gorm.DB, log *logger.Logger, localStora
 	if err != nil {
 		log.Fatalw("Failed to create upload handler", "error", err)
 	}
+	// The `storyboardHandler` in the provided code is responsible for handling operations related to
+	// storyboards. This includes generating storyboards for episodes, creating storyboards, updating
+	// existing storyboards, deleting storyboards, associating props with storyboards, generating frame
+	// prompts for storyboards, and retrieving frame prompts for a specific storyboard.
 	storyboardHandler := handlers2.NewStoryboardHandler(db, cfg, log)
 	sceneHandler := handlers2.NewSceneHandler(db, log, imageGenService)
 	taskHandler := handlers2.NewTaskHandler(db, log)

@@ -82,6 +82,10 @@ func (s *AIService) CreateConfig(req *CreateAIConfigRequest) (*models.AIServiceC
 					queryEndpoint = "/videos/{taskId}"
 				}
 			}
+		case "anthropic", "claude":
+			if req.ServiceType == "text" {
+				endpoint = "/v1/messages"
+			}
 		case "chatfire":
 			if req.ServiceType == "text" {
 				endpoint = "/chat/completions"
@@ -206,6 +210,10 @@ func (s *AIService) UpdateConfig(configID uint, req *UpdateAIConfigRequest) (*mo
 			if serviceType == "text" || serviceType == "image" {
 				updates["endpoint"] = "/v1beta/models/{model}:generateContent"
 			}
+		case "anthropic", "claude":
+			if serviceType == "text" {
+				updates["endpoint"] = "/v1/messages"
+			}
 		case "openai":
 			if serviceType == "text" {
 				updates["endpoint"] = "/chat/completions"
@@ -287,6 +295,14 @@ func (s *AIService) TestConnection(req *TestConnectionRequest) error {
 		s.log.Infow("Using Gemini client", "baseURL", req.BaseURL)
 		endpoint = "/v1beta/models/{model}:generateContent"
 		client = ai.NewGeminiClient(req.BaseURL, req.APIKey, model, endpoint)
+	case "anthropic", "claude":
+		// Claude / Anthropic Messages API
+		s.log.Infow("Using Claude client", "baseURL", req.BaseURL)
+		endpoint = req.Endpoint
+		if endpoint == "" {
+			endpoint = "/v1/messages"
+		}
+		client = ai.NewClaudeClient(req.BaseURL, req.APIKey, model, endpoint)
 	case "openai", "chatfire":
 		// OpenAI 格式（包括 chatfire 等）
 		s.log.Infow("Using OpenAI-compatible client", "baseURL", req.BaseURL, "provider", req.Provider)
@@ -382,6 +398,8 @@ func (s *AIService) GetAIClient(serviceType string) (ai.AIClient, error) {
 	switch config.Provider {
 	case "gemini", "google":
 		return ai.NewGeminiClient(config.BaseURL, config.APIKey, model, endpoint), nil
+	case "anthropic", "claude":
+		return ai.NewClaudeClient(config.BaseURL, config.APIKey, model, endpoint), nil
 	default:
 		// openai, chatfire 等其他厂商都使用 OpenAI 格式
 		return ai.NewOpenAIClient(config.BaseURL, config.APIKey, model, endpoint), nil
@@ -401,6 +419,8 @@ func (s *AIService) GetAIClientForModel(serviceType string, modelName string) (a
 		switch config.Provider {
 		case "gemini", "google":
 			endpoint = "/v1beta/models/{model}:generateContent"
+		case "anthropic", "claude":
+			endpoint = "/v1/messages"
 		default:
 			endpoint = "/chat/completions"
 		}
@@ -410,6 +430,8 @@ func (s *AIService) GetAIClientForModel(serviceType string, modelName string) (a
 	switch config.Provider {
 	case "gemini", "google":
 		return ai.NewGeminiClient(config.BaseURL, config.APIKey, modelName, endpoint), nil
+	case "anthropic", "claude":
+		return ai.NewClaudeClient(config.BaseURL, config.APIKey, modelName, endpoint), nil
 	default:
 		// openai, chatfire 等其他厂商都使用 OpenAI 格式
 		return ai.NewOpenAIClient(config.BaseURL, config.APIKey, modelName, endpoint), nil
